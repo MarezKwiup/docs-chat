@@ -11,6 +11,7 @@ export interface Citation {
     documentName: string;
     pageNumber: number;
     snippet: string;
+    content: string;
 }
 
 // Keep only the citations the answer actually uses.
@@ -27,12 +28,14 @@ export function resolveCitations(answer: string, sources: Source[]): { answer: s
             let n = renumber.get(original);
             if (n === undefined) {
                 n = citations.length + 1;
+                renumber.set(original, n);
                 citations.push({
                     n,
                     documentId: source.documentId,
                     documentName: source.documentName,
                     pageNumber: source.pageNumber,
                     snippet: snippet(source.content),
+                    content: source.content
                 });
             }
             if (!kept.includes(n)) kept.push(n);
