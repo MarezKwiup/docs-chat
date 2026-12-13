@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { z } from 'zod';
+import multer from "multer";
 
 export class AppError extends Error {
     constructor(
@@ -21,6 +22,12 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
         console.error(`Error : ${err.code} ${err.message}`);
         res.status(err.status).json({ error: { code: err.code, message: err.message }});
         return;
+    }
+
+    if (err instanceof multer.MulterError) {
+        const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+        const message = err.code === 'LIMIT_FILE_SIZE' ? 'File is too large (max 20 MB)' : err.message;
+        return res.status(status).json({ error: { code: err.code, message }});
     }
 
     if (err instanceof z.ZodError) {
