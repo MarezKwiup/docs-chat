@@ -10,6 +10,9 @@ export interface DocumentListRow {
     page_count: number | null;
     error: string | null;
     created_at: Date;
+    summary: string | null;
+    key_points: { text: string; page: number }[] | null;
+    suggested_questions: string[] | null;
 }
 
 // Returns document id, creating document if this name is new.
@@ -35,7 +38,7 @@ export async function createVersion(documentId: string): Promise<{id: string; ve
 
 export async function listDocuments(userId: string): Promise<DocumentListRow[]> {
     const result = await pool.query<DocumentListRow>(
-        `SELECT d.id, d.name, v.version, v.status, v.page_count, v.error, v.created_at
+        `SELECT d.id, d.name, v.version, v.status, v.page_count, v.error, v.created_at, v.summary, v.key_points, v.suggested_questions
         FROM documents d
         JOIN LATERAL(
             SELECT * FROM document_versions WHERE document_id = d.id ORDER BY version DESC LIMIT 1
@@ -126,6 +129,18 @@ export async function failInterruptedVersions(): Promise<number> {
         WHERE status = 'processing'`
     );
     return result.rowCount ?? 0;
+}
+
+export async function saveOverview(
+    versionId: string,
+    overview: { summary: string; keyPoints: { text: string; page: number }[]; questions: string[] }
+): Promise<void> {
+    await pool.query(
+        `UPDATE document_versions
+        SET summary = $2, key_points = $3::jsonb, suggested_questions = $4::jsonb
+        WHERE id = $1`,
+        [versionId, overview.summary, JSON.stringify(overview.keyPoints), JSON.stringify(overview.questions)]
+    );
 }
 
 

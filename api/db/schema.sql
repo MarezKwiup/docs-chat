@@ -24,6 +24,8 @@ CREATE TABLE document_versions (
     summary text,
     error text,
     created_at timestamptz NOT NULL DEFAULT now(),
+    key_points jsonb,
+    suggested_questions jsonb,
     UNIQUE (document_id, version)
 );
 

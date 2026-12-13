@@ -1,8 +1,8 @@
 import { chunkPages } from "./chunk.js";
 import { embed } from "./embed.js";
 import { extractPdfPages } from "./pdf.js";
-import { markVersionFailed, saveChunksAndActivate } from "../db/documents.js";
-import { ca } from "zod/locales";
+import { markVersionFailed, saveChunksAndActivate, saveOverview } from "../db/documents.js";
+import { generateOverview } from "./overview.js";
 
 export class IngestError extends Error {}
 
@@ -46,6 +46,12 @@ export async function ingest(job: IngestJob): Promise<void> {
         });
 
         console.log(`Ingested "${job.docName}" v${job.version}: ${pages.length} pages, ${chunks.length} chunks in ${Date.now() - started}ms`);
+        try {
+            const overview = await generateOverview(job.docName, chunks, pages.length);
+            await saveOverview(job.versionId, overview);
+        } catch (err) {
+            console.error(`Overview failed for version ${job.versionId}: `, err);
+        }
     } catch (err) {
         console.error(`Ingest failed for version ${job.versionId}: `, err);
         const message = err instanceof IngestError ? err.message : 'Processing failed. Please try uploading again.';
