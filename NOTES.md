@@ -1,0 +1,1 @@
+* Proxy the API through next.js . Browsers sometimes treat auth cookie as third party cookie and block those. Next.js forwards /api to Express.
